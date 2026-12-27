@@ -2,6 +2,11 @@
 
 Hash arbitrary data using Keccak-256
 
+Examples:
+- cast keccak "hello world"
+- cast keccak 0xdeadbeef
+- echo -n "some data" | cast keccak (hash data from stdin)
+
 :::terminal
 
 ```bash
@@ -20,10 +25,13 @@ Options:
           Print help (see a summary with '-h')
 
   -j, --threads <THREADS>
-          Number of threads to use. Specifying 0 defaults to the number of
-          logical cores
+          Number of threads to use; also caps parallel solc processes.
+          Specifying 0 defaults to the number of logical cores
           
-          [aliases: --jobs]
+          [alias: --jobs]
+
+      --profile <PROFILE>
+          The configuration profile to use
 
 Display options:
       --color <COLOR>

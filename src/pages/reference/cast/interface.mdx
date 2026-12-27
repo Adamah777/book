@@ -1,8 +1,12 @@
 ## cast interface
 
-Generate a Solidity interface from a given ABI.
+Generate a Solidity interface from a given ABI
 
 Currently does not support ABI encoder v2.
+
+Examples:
+- cast interface $TOKEN --etherscan-api-key $KEY (fetch the ABI from Etherscan)
+- cast interface ./out/Counter.sol/Counter.json (load a local ABI file)
 
 :::terminal
 
@@ -18,7 +22,8 @@ Arguments:
           The target contract, which can be one of: - A file path to an ABI JSON
           file. - A contract identifier in the form `<path>:<contractname>` or
           just `<contractname>`. - An Ethereum address, for which the ABI will
-          be fetched from Etherscan
+          be fetched from Etherscan. If Etherscan reports the contract as a
+          proxy, the ABI of its implementation is included as well
 
 Options:
   -n, --name <NAME>
@@ -29,7 +34,7 @@ Options:
   -p, --pragma <VERSION>
           Solidity pragma version
           
-          [default: ^0.8.4]
+          [default: ">=0.8.4 <0.10.0"]
 
   -o, --output <PATH>
           The path to the output file.
@@ -57,10 +62,13 @@ Options:
           Print help (see a summary with '-h')
 
   -j, --threads <THREADS>
-          Number of threads to use. Specifying 0 defaults to the number of
-          logical cores
+          Number of threads to use; also caps parallel solc processes.
+          Specifying 0 defaults to the number of logical cores
           
-          [aliases: --jobs]
+          [alias: --jobs]
+
+      --profile <PROFILE>
+          The configuration profile to use
 
 Display options:
       --color <COLOR>

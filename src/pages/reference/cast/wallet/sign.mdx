@@ -2,6 +2,17 @@
 
 Sign a message or typed data
 
+Examples:
+- cast wallet sign "hello" --account dev
+- cast wallet sign "hello" --private-key $PK
+- cast wallet sign --data --from-file typed_data.json --ledger
+- cast wallet sign --no-hash --p256 $DIGEST --private-key $P256_KEY
+- cast wallet sign --no-hash --key-type ml-dsa-65 $DIGEST --private-key
+$ML_DSA_KEY
+- cast wallet sign "hello" --tempo.configurable-account $ADDRESS --account owner
+--rpc-url
+  $RPC
+
 :::terminal
 
 ```bash
@@ -39,14 +50,36 @@ Options:
           Treat the message as a raw 32-byte hash and sign it directly without
           hashing it again
 
+      --p256
+          Sign the hash with a raw P-256 private key, from `--private-key` or
+          `--interactive`, and print a Tempo P-256 signature. A P-256 owner of a
+          configurable account approves the digest from `cast mktx
+          --raw-unsigned --tempo.digest` this way, for `cast wallet assemble`.
+          Requires `--no-hash`
+
+      --key-type <TYPE>
+          Sign the hash with a post-quantum Tempo private key (T15) of this
+          type, from `--private-key` or `--interactive`, and print a Tempo
+          signature. A post-quantum owner of a configurable account approves a
+          digest this way, as with `--p256`. Requires `--no-hash`
+
+          Possible values:
+          - ml-dsa-65:    ML-DSA-65 (FIPS 204), whose private key is its 32-byte
+            key generation seed
+          - slh-dsa-128s: SLH-DSA-SHAKE-128s (FIPS 205), whose private key is
+            the 64 bytes `SK.seed || SK.prf || PK.seed || PK.root`
+
   -h, --help
           Print help (see a summary with '-h')
 
   -j, --threads <THREADS>
-          Number of threads to use. Specifying 0 defaults to the number of
-          logical cores
+          Number of threads to use; also caps parallel solc processes.
+          Specifying 0 defaults to the number of logical cores
           
-          [aliases: --jobs]
+          [alias: --jobs]
+
+      --profile <PROFILE>
+          The configuration profile to use
 
 Wallet options - raw:
   -f, --from <ADDRESS>
@@ -98,9 +131,11 @@ Wallet options - keystore:
       --password-file <PASSWORD_FILE>
           The keystore password file path.
           
-          Used with --keystore.
+          Used with --keystore or --account, and ignored otherwise so that
+          exporting ETH_PASSWORD does not affect commands using another signer
+          or none.
           
-          [env: ETH_PASSWORD=]
+          [env: ETH_PASSWORD]
 
 Wallet options - hardware wallet:
   -l, --ledger
@@ -131,7 +166,35 @@ Wallet options - remote:
           
           See: [https://docs.turnkey.com/getting-started/quickstart](https://docs.turnkey.com/getting-started/quickstart)
 
-Wallet options - browser:
+      --azure
+          Use Azure Key Vault.
+          
+          Ensure the AZURE_KEY_VAULT_KEY_ID environment variable is set to the
+          key identifier, e.g.
+          `https://<vault>.vault.azure.net/keys/<name>/<version>`. Without a
+          version, the latest version is used, so the address changes when the
+          key is rotated.
+          
+          See: [https://learn.microsoft.com/azure/key-vault/keys/about-keys](https://learn.microsoft.com/azure/key-vault/keys/about-keys)
+
+Wallet options - Tempo:
+      --tempo.access-key <PRIVATE_KEY>
+          Tempo access key private key.
+          
+          When set, the transaction is signed with this access key on behalf of
+          `--tempo.root-account`.
+          
+          [env: TEMPO_ACCESS_KEY]
+
+      --tempo.root-account <ADDRESS>
+          Tempo root account address (the `from` address for keychain
+          transactions).
+          
+          Required when `--tempo.access-key` is set.
+          
+          [env: TEMPO_ROOT_ACCOUNT=]
+
+Wallet options - browser wallet:
       --browser
           Use a browser wallet
 
@@ -142,6 +205,112 @@ Wallet options - browser:
 
       --browser-disable-open
           Whether to open the browser for wallet connection
+
+Tempo configurable account:
+      --tempo.configurable-account <ADDRESS>
+          Sign as this configurable account with its current owner quorum (Tempo
+          T14).
+
+      --tempo.config <CONFIG>
+          The configuration of the configurable account that signs, instead of
+          rebuilding it from the chain.
+          
+          JSON, inline or in a file, with `salt`, `version`, `threshold` and
+          `owners` (each an `owner` and a `weight`), as `cast wallet owners
+          --json` prints it. It is checked against the account's configuration
+          commitment. An account that has not sent its first transaction yet has
+          none onchain, so it needs this unless it is the 1-of-1 account of a
+          local key.
+
+      --tempo.owner <SIGNER>
+          An owner key of the configurable account that signs, in addition to
+          the wallet options.
+          
+          Repeat for several owners. Takes the forms of
+          `--tempo.sponsor-signer`: `env://VAR`, `keystore://PATH`,
+          `account://NAME`, `ledger://`, `trezor://`, `aws://`, `gcp://`,
+          `turnkey://`, `azure://`, or `private-key://KEY`. Post-quantum owners
+          (T15) are `ml-dsa-65://KEY` or `slh-dsa-128s://KEY`, or
+          `ml-dsa-65+env://VAR` or `slh-dsa-128s+env://VAR` for a key in an
+          environment variable.
+
+Rpc options:
+  -r, --rpc-url <URL>
+          The RPC endpoint
+          
+          [alias: --fork-url]
+
+  -k, --insecure
+          Allow insecure RPC connections (accept invalid HTTPS certificates).
+          
+          When the provider's inner runtime transport variant is HTTP, this
+          configures the reqwest client to accept invalid certificates.
+
+      --rpc-timeout <RPC_TIMEOUT>
+          Timeout for the RPC request in seconds.
+          
+          The specified timeout will be used to override the default timeout for
+          RPC requests.
+          
+          Default value: 45
+          
+          [env: ETH_RPC_TIMEOUT=]
+
+      --no-proxy
+          Disable automatic proxy detection.
+          
+          Use this in sandboxed environments (e.g., Cursor IDE sandbox, macOS
+          App Sandbox) where system proxy detection causes crashes. When
+          enabled, HTTP_PROXY/HTTPS_PROXY environment variables and system proxy
+          settings will be ignored.
+
+      --compute-units-per-second <CUPS>
+          Sets the number of assumed available compute units per second for this
+          provider.
+          
+          default value: 330
+          
+          See also
+          [https://docs.alchemy.com/reference/compute-units#what-are-cups-compute-units-per-second](https://docs.alchemy.com/reference/compute-units#what-are-cups-compute-units-per-second)
+
+      --no-rpc-rate-limit
+          Disables rate limiting for this node's provider.
+          
+          See also
+          [https://docs.alchemy.com/reference/compute-units#what-are-cups-compute-units-per-second](https://docs.alchemy.com/reference/compute-units#what-are-cups-compute-units-per-second)
+          
+          [alias: --no-rate-limit]
+
+      --flashbots
+          Use the Flashbots RPC URL with fast mode
+          ([https://rpc.flashbots.net/fast](https://rpc.flashbots.net/fast)).
+          
+          This shares the transaction privately with all registered builders.
+          
+          See:
+          [https://docs.flashbots.net/flashbots-protect/quick-start#faster-transactions](https://docs.flashbots.net/flashbots-protect/quick-start#faster-transactions)
+
+      --jwt-secret <JWT_SECRET>
+          JWT Secret for the RPC endpoint.
+          
+          The JWT secret will be used to create a JWT for an RPC. For example,
+          the following can be used to simulate a CL `engine_forkchoiceUpdated`
+          call:
+          
+          cast rpc --jwt-secret <JWT_SECRET> engine_forkchoiceUpdatedV2
+          '["0x6bb38c26db65749ab6e472080a3d20a2f35776494e72016d1e339593f21c59bc",
+          "0x6bb38c26db65749ab6e472080a3d20a2f35776494e72016d1e339593f21c59bc",
+          "0x6bb38c26db65749ab6e472080a3d20a2f35776494e72016d1e339593f21c59bc"]'
+          
+          [env: ETH_RPC_JWT_SECRET=]
+
+      --rpc-headers <RPC_HEADERS>
+          Specify custom headers for RPC requests
+          
+          [env: ETH_RPC_HEADERS=]
+
+      --curl
+          Print the equivalent curl command instead of making the RPC request
 
 Display options:
       --color <COLOR>

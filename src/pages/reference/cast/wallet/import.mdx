@@ -2,6 +2,11 @@
 
 Import a private key into an encrypted keystore
 
+Examples:
+- cast wallet import dev --interactive (prompt for the private key)
+- cast wallet import dev --private-key $PK
+- cast wallet import dev --mnemonic "$MNEMONIC" --mnemonic-index 1
+
 :::terminal
 
 ```bash
@@ -30,10 +35,13 @@ Options:
           Print help (see a summary with '-h')
 
   -j, --threads <THREADS>
-          Number of threads to use. Specifying 0 defaults to the number of
-          logical cores
+          Number of threads to use; also caps parallel solc processes.
+          Specifying 0 defaults to the number of logical cores
           
-          [aliases: --jobs]
+          [alias: --jobs]
+
+      --profile <PROFILE>
+          The configuration profile to use
 
 Wallet options - raw:
   -i, --interactive
